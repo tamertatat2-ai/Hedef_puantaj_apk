@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Hedef Güvenlik Puantaj</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1e3a5f;
+      --primary-light: #2d5a8e;
+      --text: #1a202c;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --s1: #e0f2fe; --s1-t: #0369a1;
+      --s2: #e0e7ff; --s2-t: #3730a3;
+      --s3: #dcfce7; --s3-t: #166534;
+      --s4: #ffedd5; --s4-t: #9a3412;
+      --sx: #fee2e2; --sx-t: #991b1b;
+      --si: #f3e8ff; --si-t: #6b21a8;
+      --sek: #fef9c3; --sek-t: #854d0e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 14px;
+      padding-bottom: 72px;
+    }
+    header {
+      background: var(--primary); color: #fff; padding: 12px 14px;
+      position: sticky; top: 0; z-index: 30;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .hdr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hdr-title { font-size: 15px; font-weight: 700; letter-spacing: .2px; }
+    .hdr-sub { font-size: 11px; opacity: .82; margin-top: 2px; }
+    .period-bar { display: flex; gap: 8px; margin-top: 10px; }
+    .period-bar select {
+      flex: 1; padding: 8px 10px; border-radius: 8px; border: none;
+      font-size: 14px; font-weight: 600; background: #fff; color: var(--primary);
+    }
+    .container { padding: 12px; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 12px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td {
+      border: 1px solid var(--border); padding: 6px 5px; text-align: center;
+      white-space: nowrap; font-size: 12px;
+    }
+    th { background: #f1f5f9; font-weight: 700; color: #334155; }
+    .sticky-col {
+      position: sticky; left: 0; z-index: 5; background: #fff;
+      text-align: left; font-weight: 600; min-width: 118px;
+      box-shadow: 2px 0 4px rgba(0,0,0,0.04);
+    }
+    th.sticky-col { background: #f1f5f9; z-index: 6; }
+    .wknd { background: #f8fafc; color: var(--danger); }
+    .hol { background: #fef2f2 !important; color: var(--danger) !important; font-weight: 700; }
+    .cell-btn {
+      min-width: 34px; height: 34px; display: inline-flex; align-items: center;
+      justify-content: center; border-radius: 6px; font-weight: 700;
+      cursor: pointer; border: 1px solid transparent; user-select: none;
+    }
+    .cell-edited { box-shadow: inset 0 0 0 2px #0f172a; }
+    .c-1 { background: var(--s1); color: var(--s1-t); }
+    .c-2 { background: var(--s2); color: var(--s2-t); }
+    .c-3 { background: var(--s3); color: var(--s3-t); }
+    .c-4 { background: var(--s4); color: var(--s4-t); }
+    .c-X { background: var(--sx); color: var(--sx-t); }
+    .c-ek { background: var(--sek); color: var(--sek-t); }
+    .c-iz { background: var(--si); color: var(--si-t); }
+    .c-other { background: #e2e8f0; color: #334155; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 60px;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; z-index: 40;
+    }
+    .nav button {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      font-size: 11px; font-weight: 600; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+    }
+    .nav button.active { color: var(--primary); }
+    .nav button span.ico { font-size: 18px; line-height: 1; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; padding: 10px 14px; border-radius: 8px; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      background: var(--primary); color: #fff;
+    }
+    .btn-sec { background: #e2e8f0; color: #1e293b; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.45);
+      display: flex; align-items: flex-end; justify-content: center; z-index: 100;
+    }
+    .modal {
+      background: #fff; width: 100%; max-width: 480px;
+      border-radius: 16px 16px 0 0; padding: 16px;
+      max-height: 85vh; overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 4px; font-size: 15px; }
+    .modal p { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+    .code-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 12px;
+    }
+    .code-opt {
+      padding: 10px 6px; border-radius: 8px; border: 1px solid var(--border);
+      background: #f8fafc; font-weight: 700; font-size: 12px; text-align: center;
+      cursor: pointer;
+    }
+    .code-opt small { display: block; font-weight: 400; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; margin-top: 8px; }
+    .legend span { padding: 3px 7px; border-radius: 6px; font-weight: 600; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat-box .lbl { font-size: 11px; color: var(--muted); }
+    .stat-box .val { font-size: 18px; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    input[type="file"] { display: none; }
+    .toast {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; z-index: 120; opacity: 0; transition: opacity .2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-top">
+      <div>
+        <div class="hdr-title">HEDEF GÜVENLİK A.Ş. • PUANTAJ</div>
+        <div class="hdr-sub">Belenco (Lotte) Kampüs - 1 • 2024–2035</div>
+      </div>
+      <div id="editCountBadge" class="badge" style="background:#38bdf8;color:#0f172a;">0 değişiklik</div>
+    </div>
+    <div class="period-bar">
+      <select id="selYear"></select>
+      <select id="selMonth"></select>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="tab-puantaj">
+      <div class="card" style="padding:10px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          Hücreye dokunarak vardiya veya izin kodu değiştirebilirsiniz. <b>Kalın çerçeveli</b> hücreler el ile düzenlenmiştir.
+        </div>
+        <div class="table-wrap">
+          <table id="tblPuantaj"></table>
+        </div>
+        <div class="legend">
+          <span class="c-1">1: Amir</span>
+          <span class="c-2">2: 00-08</span>
+          <span class="c-3">3: 08-16</span>
+          <span class="c-4">4: 16-00</span>
+          <span class="c-X">X: Hafta Tatili</span>
+          <span class="c-ek">5-10: 12 Saat (+4s)</span>
+          <span class="c-iz">Y.İ / Ü.İ / DR</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-nobet" class="hidden">
+      <div class="card" style="padding:10px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;" id="nobetTitle">Aylık Vardiya Çizelgesi</div>
+        <div class="table-wrap">
+          <table id="tblNobet"></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-ozet" class="hidden">
+      <div class="stat-grid" id="summaryStats"></div>
+      <div class="card" style="padding:10px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Personel Bazlı Aylık Özet & UBGT</div>
+        <div class="table-wrap">
+          <table id="tblOzet"></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-ayar" class="hidden">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">Dışa Aktarma & Yedekleme</div>
+        <div class="btn-row">
+          <button class="btn" id="btnExportCsv">Puantaj CSV İndir</button>
+          <button class="btn btn-sec" id="btnExportJson">JSON Yedek Al</button>
+          <label class="btn btn-sec" for="fileImportJson">Yedek Yükle</label>
+          <input type="file" id="fileImportJson" accept=".json,application/json" />
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:8px;">
+          Tüm değişiklikler cihaz hafızasında (<code>localStorage</code>) çevrimdışı saklanır.
+        </p>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">Veri Temizleme</div>
+        <div class="btn-row">
+          <button class="btn btn-sec" id="btnResetMonth">Bu Ayı Plana Sıfırla</button>
+          <button class="btn btn-danger" id="btnResetAll">Tüm Kayıtları Sil</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px;">Vardiya Kodları</div>
+        <div style="font-size:12px;line-height:1.6;color:#334155;">
+          <b>1:</b> Amir (07:30-17:00, 8.5s) &nbsp; <b>2:</b> Gece (00-08, 8s)<br/>
+          <b>3:</b> Gündüz (08-16, 8s) &nbsp; <b>4:</b> Akşam (16-00, 8s)<br/>
+          <b>5:</b> 08-20 (12s, +4s) &nbsp; <b>6:</b> 20-08 (12s, +4s)<br/>
+          <b>7:</b> 00-12 (12s, +4s) &nbsp; <b>8:</b> 12-00 (12s, +4s)<br/>
+          <b>9:</b> 20-08 ek (+4s) &nbsp; <b>10:</b> 08-20 ek (+4s)<br/>
+          <b>X:</b> Hafta tatili &nbsp; <b>Y.İ:</b> Yıllık izin &nbsp; <b>Ü.İ:</b> Ücretsiz izin<br/>
+          <b>DR:</b> Raporlu &nbsp; <b>D:</b> Devamsızlık &nbsp; <b>DG:</b> Dış görev
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button data-tab="puantaj" class="active"><span class="ico">📅</span>Puantaj</button>
+    <button data-tab="nobet"><span class="ico">🛡️</span>Nöbet</button>
+    <button data-tab="ozet"><span class="ico">📊</span>Özet/UBGT</button>
+    <button data-tab="ayar"><span class="ico">⚙️</span>Yedek/Ayar</button>
+  </nav>
+
+  <div id="editModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3 id="modalTitle">Hücre Düzenle</h3>
+      <p id="modalSub">Plan: -</p>
+      <div class="code-grid" id="codeGrid"></div>
+      <div class="btn-row" style="justify-content:space-between;">
+        <button class="btn btn-sec" id="btnUsePlan">Plana Dön</button>
+        <button class="btn" id="btnCloseModal">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STAFF = [
+      { code: "A", name: "TARIK TALAY", isChief: true },
+      { code: "B", name: "HALİL BATMAZ", isChief: false },
+      { code: "C", name: "CEMAL KURT", isChief: false },
+      { code: "D", name: "CİHAN KARACA", isChief: false },
+      { code: "E", name: "FATMA ÖNCÜ", isChief: false },
+      { code: "F", name: "NURİ KEMERLİ", isChief: false },
+      { code: "G", name: "GÖKHAN DİNGAZ", isChief: false },
+      { code: "H", name: "BERFİN CİMCİK", isChief: false }
+    ];
+
+    const CYCLE = {
+      B: ["3","3","3","X","2","2","2","2","2","2","X","4","4","4","4","4","4","X","3","3","3"],
+      C: ["4","4","4","4","4","X","3","3","3","3","3","3","X","2","2","2","2","2","2","X","4"],
+      D: ["2","2","2","2","X","4","4","4","4","4","4","X","3","3","3","3","3","3","X","2","2"],
+      E: ["3","3","3","3","3","3","X","2","2","2","2","2","2","X","4","4","4","4","4","4","X"],
+      F: ["X","2","2","2","2","2","2","X","4","4","4","4","4","4","X","3","3","3","3","3","3"],
+      G: ["2","X","4","4","4","4","4","4","X","3","3","3","3","3","3","X","2","2","2","2","2"],
+      H: ["4","4","X","3","3","3","3","3","3","X","2","2","2","2","2","2","X","4","4","4","4"]
+    };
+
+    const RELIGIOUS_HOLIDAYS = {"2027-03-08": 13, "2027-03-09": 0, "2027-03-10": 0, "2027-03-11": 0, "2027-05-15": 13, "2027-05-16": 0, "2027-05-17": 0, "2027-05-18": 0, "2027-05-19": 0, "2028-02-25": 13, "2028-02-26": 0, "2028-02-27": 0, "2028-02-28": 0, "2028-05-04": 13, "2028-05-05": 0, "2028-05-06": 0, "2028-05-07": 0, "2028-05-08": 0, "2029-02-13": 13, "2029-02-14": 0, "2029-02-15": 0, "2029-02-16": 0, "2029-04-23": 13, "2029-04-24": 0, "2029-04-25": 0, "2029-04-26": 0, "2029-04-27": 0, "2030-02-03": 13, "2030-02-04": 0, "2030-02-05": 0, "2030-02-06": 0, "2030-04-12": 13, "2030-04-13": 0, "2030-04-14": 0, "2030-04-15": 0, "2030-04-16": 0, "2031-01-23": 13, "2031-01-24": 0, "2031-01-25": 0, "2031-01-26": 0, "2031-04-01": 13, "2031-04-02": 0, "2031-04-03": 0, "2031-04-04": 0, "2031-04-05": 0, "2032-01-13": 13, "2032-01-14": 0, "2032-01-15": 0, "2032-01-16": 0, "2032-03-21": 13, "2032-03-22": 0, "2032-03-23": 0, "2032-03-24": 0, "2032-03-25": 0, "2033-01-01": 13, "2033-01-02": 0, "2033-01-03": 0, "2033-01-04": 0, "2033-03-10": 13, "2033-03-11": 0, "2033-03-12": 0, "2033-03-13": 0, "2033-03-14": 0, "2033-12-22": 13, "2033-12-23": 0, "2033-12-24": 0, "2033-12-25": 0, "2034-02-28": 13, "2034-03-01": 0, "2034-03-02": 0, "2034-03-03": 0, "2034-03-04": 0, "2034-12-11": 13, "2034-12-12": 0, "2034-12-13": 0, "2034-12-14": 0, "2035-02-17": 13, "2035-02-18": 0, "2035-02-19": 0, "2035-02-20": 0, "2035-02-21": 0, "2035-11-30": 13, "2035-12-01": 0, "2035-12-02": 0, "2035-12-03": 0, "2024-04-09": 13, "2024-04-10": 0, "2024-04-11": 0, "2024-04-12": 0, "2024-06-15": 13, "2024-06-16": 0, "2024-06-17": 0, "2024-06-18": 0, "2024-06-19": 0, "2025-03-29": 13, "2025-03-30": 0, "2025-03-31": 0, "2025-04-01": 0, "2025-06-05": 13, "2025-06-06": 0, "2025-06-07": 0, "2025-06-08": 0, "2025-06-09": 0, "2026-03-19": 13, "2026-03-20": 0, "2026-03-21": 0, "2026-03-22": 0, "2026-05-26": 13, "2026-05-27": 0, "2026-05-28": 0, "2026-05-29": 0, "2026-05-30": 0};
+    const FIXED_FULL_HOLIDAYS = new Set(["01-01","04-23","05-01","05-19","07-15","08-30","10-29"]);
+    const MONTHS = ["OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK"];
+    const DAYS_TR = ["PAZ","PZT","SAL","ÇAR","PER","CUM","CMT"];
+
+    const CODE_OPTIONS = [
+      { c: "1", lbl: "Amir 07:30-17" },
+      { c: "2", lbl: "Gece 00-08" },
+      { c: "3", lbl: "Gündüz 08-16" },
+      { c: "4", lbl: "Akşam 16-00" },
+      { c: "5", lbl: "08-20 (+4s)" },
+      { c: "6", lbl: "20-08 (+4s)" },
+      { c: "7", lbl: "00-12 (+4s)" },
+      { c: "8", lbl: "12-00 (+4s)" },
+      { c: "9", lbl: "20-08 ek" },
+      { c: "10", lbl: "08-20 ek" },
+      { c: "X", lbl: "Hafta Tatili" },
+      { c: "Y.İ", lbl: "Yıllık İzin" },
+      { c: "Ü.İ", lbl: "Ücretsiz İzin" },
+      { c: "DR", lbl: "Raporlu" },
+      { c: "D", lbl: "Devamsızlık" },
+      { c: "Mİ", lbl: "Mazeret İzni" },
+      { c: "Eİ", lbl: "Evlenme İzni" },
+      { c: "DG", lbl: "Dış Görev" },
+      { c: "-", lbl: "Görev Yok" }
+    ];
+
+    const SHIFT_HOURS = {
+      "1": 8.5, "2": 8, "3": 8, "4": 8,
+      "5": 12, "6": 12, "7": 12, "8": 12, "9": 12, "10": 12
+    };
+
+    const STORE_KEY = "hedef_puantaj_overrides_v1";
+    let overrides = {};
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) overrides = JSON.parse(raw);
+    } catch {}
+
+    let curYear = 2027;
+    let curMonth = 1;
+    let editTarget = null;
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function dateKey(y, m, d) { return `${y}-${pad(m)}-${pad(d)}`; }
+    function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function saveOverrides() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(overrides));
+    }
+
+    function holidayStartHour(y, m, d) {
+      const md = `${pad(m)}-${pad(d)}`;
+      if (FIXED_FULL_HOLIDAYS.has(md)) return 0;
+      if (md === "10-28") return 13;
+      const key = dateKey(y, m, d);
+      if (key in RELIGIOUS_HOLIDAYS) return RELIGIOUS_HOLIDAYS[key];
+      return 24;
+    }
+
+    function getShiftWindow(code) {
+      switch (code) {
+        case "1": return [7.5, 17];
+        case "2": return [0, 8];
+        case "3": return [8, 16];
+        case "4": return [16, 24];
+        case "5": case "10": return [8, 20];
+        case "6": case "9": return [20, 32];
+        case "7": return [0, 12];
+        case "8": return [12, 24];
+        default: return null;
+      }
+    }
+
+    function calcUbgtHours(code, y, m, d) {
+      const win = getShiftWindow(code);
+      if (!win) return 0;
+      const hToday = holidayStartHour(y, m, d);
+      const next = new Date(Date.UTC(y, m - 1, d + 1));
+      const hNext = holidayStartHour(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
+      if (code === "1") {
+        if (hToday === 0) return 8.5;
+        if (hToday === 13) return 4;
+        return 0;
+      }
+      const [s, e] = win;
+      let total = 0;
+      if (hToday < 24) {
+        const os = Math.max(s, hToday);
+        const oe = Math.min(e, 24);
+        if (oe > os) total += oe - os;
+      }
+      if (e > 24 && hNext < 24) {
+        const ns = Math.max(0, Math.max(s, 24) - 24);
+        const ne = e - 24;
+        const os = Math.max(ns, hNext);
+        if (ne > os) total += ne - os;
+      }
+      return total;
+    }
+
+    function getPlannedCode(staffCode, y, m, d) {
+      const dt = Date.UTC(y, m - 1, d);
+      if (staffCode === "A") {
+        const wd = new Date(dt).getUTCDay();
+        return (wd === 0 || wd === 6) ? "X" : "1";
+      }
+      const anchor = Date.UTC(2027, 0, 1);
+      const diffDays = Math.round((dt - anchor) / 86400000);
+      const idx = ((diffDays % 21) + 21) % 21;
+      return CYCLE[staffCode][idx];
+    }
+
+    function getActualCode(staffCode, y, m, d) {
+      const k = `${dateKey(y, m, d)}_${staffCode}`;
+      return k in overrides ? overrides[k] : getPlannedCode(staffCode, y, m, d);
+    }
+
+    function isEdited(staffCode, y, m, d) {
+      return `${dateKey(y, m, d)}_${staffCode}` in overrides;
+    }
+
+    function cellClass(c) {
+      if (["1","2","3","4","X"].includes(c)) return `c-${c}`;
+      if (["5","6","7","8","9","10"].includes(c)) return "c-ek";
+      if (["Y.İ","Ü.İ","DR","Mİ","Eİ","Dİ","Öİ"].includes(c)) return "c-iz";
+      return "c-other";
+    }
+
+    function renderAll() {
+      const dim = daysInMonth(curYear, curMonth);
+      let monthEdits = 0;
+
+      let pHtml = `<thead><tr><th class="sticky-col">Personel</th>`;
+      for (let d = 1; d <= dim; d++) {
+        const wd = new Date(Date.UTC(curYear, curMonth - 1, d)).getUTCDay();
+        const hol = holidayStartHour(curYear, curMonth, d) < 24;
+        const cls = hol ? "hol" : (wd === 0 || wd === 6 ? "wknd" : "");
+        pHtml += `<th class="${cls}">${d}<br/><span style="font-weight:400;font-size:10px;">${DAYS_TR[wd]}</span></th>`;
+      }
+      pHtml += `</tr></thead><tbody>`;
+      STAFF.forEach(s => {
+        pHtml += `<tr><td class="sticky-col">${s.code} • ${s.name}</td>`;
+        for (let d = 1; d <= dim; d++) {
+          const c = getActualCode(s.code, curYear, curMonth, d);
+          const ed = isEdited(s.code, curYear, curMonth, d);
+          if (ed) monthEdits++;
+          pHtml += `<td><div class="cell-btn ${cellClass(c)} ${ed ? 'cell-edited' : ''}" onclick="openEdit('${s.code}',${d})">${c}</div></td>`;
+        }
+        pHtml += `</tr>`;
+      });
+      pHtml += `</tbody>`;
+      document.getElementById("tblPuantaj").innerHTML = pHtml;
+      document.getElementById("editCountBadge").textContent = `${monthEdits} değişiklik`;
+
+      document.getElementById("nobetTitle").textContent = `${MONTHS[curMonth - 1]} ${curYear} Nöbet Çizelgesi`;
+      let nHtml = `<thead><tr><th>Tarih</th><th>07:30-17</th><th>24-08</th><th>08-16</th><th>16-24</th><th>İzin / Diğer</th></tr></thead><tbody>`;
+      for (let d = 1; d <= dim; d++) {
+        const wd = new Date(Date.UTC(curYear, curMonth - 1, d)).getUTCDay();
+        const hol = holidayStartHour(curYear, curMonth, d) < 24;
+        const cls = hol ? "hol" : (wd === 0 || wd === 6 ? "wknd" : "");
+        const buckets = { s1: [], s2: [], s3: [], s4: [], off: [] };
+        STAFF.forEach(s => {
+          const c = getActualCode(s.code, curYear, curMonth, d);
+          if (c === "1") buckets.s1.push(s.code);
+          else if (["2","6","7","9"].includes(c)) buckets.s2.push(c === "2" ? s.code : `${s.code}(${c})`);
+          else if (["3","5","7","8","10"].includes(c)) buckets.s3.push(c === "3" ? s.code : `${s.code}(${c})`);
+          else if (["4","5","8","9","10"].includes(c)) buckets.s4.push(c === "4" ? s.code : `${s.code}(${c})`);
+          else buckets.off.push(c === "X" ? s.code : `${s.code}(${c})`);
+        });
+        nHtml += `<tr>
+          <td class="${cls}" style="font-weight:700;">${pad(d)}.${pad(curMonth)} ${DAYS_TR[wd]}</td>
+          <td>${buckets.s1.join("-") || "-"}</td>
+          <td>${buckets.s2.join("-") || "-"}</td>
+          <td>${buckets.s3.join("-") || "-"}</td>
+          <td>${buckets.s4.join("-") || "-"}</td>
+          <td>${buckets.off.join("-") || "-"}</td>
+        </tr>`;
+      }
+      nHtml += `</tbody>`;
+      document.getElementById("tblNobet").innerHTML = nHtml;
+
+      let totalWork = 0, totalEk = 0, totalUbgt = 0, totalOff = 0;
+      let oHtml = `<thead><tr><th class="sticky-col">Personel</th><th>Çalışma</th><th>H.Tatil</th><th>Y.İ</th><th>Ü.İ/DR</th><th>Ek Mesai(s)</th><th>UBGT(s)</th></tr></thead><tbody>`;
+      STAFF.forEach(s => {
+        let work = 0, ht = 0, yi = 0, uidr = 0, ek = 0, ubgt = 0;
+        for (let d = 1; d <= dim; d++) {
+          const c = getActualCode(s.code, curYear, curMonth, d);
+          const p = getPlannedCode(s.code, curYear, curMonth, d);
+          if (c in SHIFT_HOURS) {
+            work++;
+            if (p === "X") ek += SHIFT_HOURS[c];
+            else if (["5","6","7","8","9","10"].includes(c)) ek += 4;
+            ubgt += calcUbgtHours(c, curYear, curMonth, d);
+          } else if (c === "X") ht++;
+          else if (c === "Y.İ") yi++;
+          else if (c === "Ü.İ" || c === "DR") uidr++;
+        }
+        totalWork += work; totalOff += ht; totalEk += ek; totalUbgt += ubgt;
+        oHtml += `<tr>
+          <td class="sticky-col">${s.code} • ${s.name}</td>
+          <td><b>${work}</b></td>
+          <td>${ht}</td>
+          <td>${yi}</td>
+          <td>${uidr}</td>
+          <td>${ek}</td>
+          <td>${ubgt}</td>
+        </tr>`;
+      });
+      oHtml += `</tbody>`;
+      document.getElementById("tblOzet").innerHTML = oHtml;
+
+      document.getElementById("summaryStats").innerHTML = `
+        <div class="stat-box"><div class="lbl">Toplam Çalışma Günü</div><div class="val">${totalWork}</div></div>
+        <div class="stat-box"><div class="lbl">Toplam Hafta Tatili</div><div class="val">${totalOff}</div></div>
+        <div class="stat-box"><div class="lbl">Toplam Ek Mesai (Saat)</div><div class="val">${totalEk}</div></div>
+        <div class="stat-box"><div class="lbl">Toplam UBGT (Saat)</div><div class="val">${totalUbgt}</div></div>
+      `;
+    }
+
+    function openEdit(staffCode, day) {
+      editTarget = { staffCode, day };
+      const st = STAFF.find(x => x.code === staffCode);
+      const plan = getPlannedCode(staffCode, curYear, curMonth, day);
+      document.getElementById("modalTitle").textContent = `${st.code} • ${st.name}`;
+      document.getElementById("modalSub").textContent = `${pad(day)}.${pad(curMonth)}.${curYear} • Plan: ${plan}`;
+      const grid = document.getElementById("codeGrid");
+      grid.innerHTML = CODE_OPTIONS.map(o => `
+        <button class="code-opt ${cellClass(o.c)}" onclick="setCode('${o.c}')">
+          ${o.c}<small>${o.lbl}</small>
+        </button>
+      `).join("");
+      document.getElementById("editModal").classList.remove("hidden");
+    }
+
+    function setCode(code) {
+      if (!editTarget) return;
+      const { staffCode, day } = editTarget;
+      const k = `${dateKey(curYear, curMonth, day)}_${staffCode}`;
+      const plan = getPlannedCode(staffCode, curYear, curMonth, day);
+      if (code === plan) delete overrides[k];
+      else overrides[k] = code;
+      saveOverrides();
+      document.getElementById("editModal").classList.add("hidden");
+      renderAll();
+      showToast("Kaydedildi");
+    }
+
+    const selYear = document.getElementById("selYear");
+    for (let y = 2024; y <= 2035; y++) {
+      selYear.innerHTML += `<option value="${y}" ${y === curYear ? "selected" : ""}>${y}</option>`;
+    }
+    const selMonth = document.getElementById("selMonth");
+    MONTHS.forEach((m, i) => {
+      selMonth.innerHTML += `<option value="${i+1}" ${i+1 === curMonth ? "selected" : ""}>${m}</option>`;
+    });
+    selYear.onchange = () => { curYear = Number(selYear.value); renderAll(); };
+    selMonth.onchange = () => { curMonth = Number(selMonth.value); renderAll(); };
+
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["puantaj","nobet","ozet","ayar"].forEach(t => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+      };
+    });
+
+    document.getElementById("btnCloseModal").onclick = () => document.getElementById("editModal").classList.add("hidden");
+    document.getElementById("btnUsePlan").onclick = () => {
+      if (!editTarget) return;
+      delete overrides[`${dateKey(curYear, curMonth, editTarget.day)}_${editTarget.staffCode}`];
+      saveOverrides();
+      document.getElementById("editModal").classList.add("hidden");
+      renderAll();
+      showToast("Plana döndürüldü");
+    };
+
+    document.getElementById("btnExportCsv").onclick = () => {
+      const dim = daysInMonth(curYear, curMonth);
+      const header = ["Kod", "Personel"];
+      for (let d = 1; d <= dim; d++) header.push(d);
+      header.push("Calisma", "HTatil", "YI", "UI_DR", "EkMesai_s", "UBGT_s");
+      const lines = [header.join(";")];
+      STAFF.forEach(s => {
+        const row = [s.code, s.name];
+        let work = 0, ht = 0, yi = 0, uidr = 0, ek = 0, ubgt = 0;
+        for (let d = 1; d <= dim; d++) {
+          const c = getActualCode(s.code, curYear, curMonth, d);
+          const p = getPlannedCode(s.code, curYear, curMonth, d);
+          row.push(c);
+          if (c in SHIFT_HOURS) {
+            work++;
+            if (p === "X") ek += SHIFT_HOURS[c];
+            else if (["5","6","7","8","9","10"].includes(c)) ek += 4;
+            ubgt += calcUbgtHours(c, curYear, curMonth, d);
+          } else if (c === "X") ht++;
+          else if (c === "Y.İ") yi++;
+          else if (c === "Ü.İ" || c === "DR") uidr++;
+        }
+        row.push(work, ht, yi, uidr, ek, String(ubgt).replace(".", ","));
+        lines.push(row.join(";"));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Puantaj_${MONTHS[curMonth - 1]}_${curYear}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("CSV indirildi");
+    };
+
+    document.getElementById("btnExportJson").onclick = () => {
+      const blob = new Blob([JSON.stringify(overrides, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `hedef_puantaj_yedek_${curYear}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("JSON yedek alındı");
+    };
+
+    document.getElementById("fileImportJson").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data && typeof data === "object") {
+            overrides = data;
+            saveOverrides();
+            renderAll();
+            showToast("Yedek yüklendi");
+          }
+        } catch {
+          showToast("Geçersiz JSON dosyası");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById("btnResetMonth").onclick = () => {
+      const prefix = `${curYear}-${pad(curMonth)}-`;
+      Object.keys(overrides).forEach(k => { if (k.startsWith(prefix)) delete overrides[k]; });
+      saveOverrides();
+      renderAll();
+      showToast("Bu ay plana sıfırlandı");
+    };
+    document.getElementById("btnResetAll").onclick = () => {
+      if (confirm("Tüm cihaz içi değişiklikler silinsin mi?")) {
+        overrides = {};
+        saveOverrides();
+        renderAll();
+        showToast("Tüm kayıtlar silindi");
+      }
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
